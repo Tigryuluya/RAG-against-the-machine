@@ -1,5 +1,3 @@
-"""Retrieval: load the saved index and answer top-k queries."""
-
 import json
 import pickle
 from pathlib import Path

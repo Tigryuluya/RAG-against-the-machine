@@ -13,11 +13,13 @@ T = TypeVar("T", bound=BaseModel)
 
 
 def read_text(path: Path) -> str:
-    """Read a file as text WITHOUT touching line endings.
-
-    ``newline=""`` keeps ``\\r\\n`` as is, so character offsets match the
-    real file content.
     """
+        Read a file as text WITHOUT touching line endings.
+
+        ``newline=""`` keeps ``\\r\\n`` as is, so character offsets match the
+        real file content.
+    """
+
     with open(path, encoding="utf-8", errors="replace", newline="") as file:
         return file.read()
 
@@ -42,13 +44,16 @@ def read_json(path: str | Path) -> Any:
 
 
 def load_model(path: str | Path, model: Type[T]) -> T:
-    """Load a JSON file and validate it with a pydantic model."""
+    """
+        Load a JSON file and validate it with a pydantic model.
+    """
+
     data = read_json(path)
+
     try:
         return model.model_validate(data)
     except ValidationError as exc:
-        raise RagError(f"{path} has an invalid format: "
-                       f"{exc.error_count()} validation error(s)") from exc
+        raise RagError(f"{path} has an invalid format: {exc.error_count()} validation error(s)") from exc
 
 
 def load_dataset(path: str | Path) -> RagDataset:
@@ -84,9 +89,18 @@ def save_model(path: Path, model: BaseModel) -> None:
 
 
 def read_source_text(source: MinimalSource) -> str:
-    """Return the text a MinimalSource points to (empty if unreadable)."""
+    """
+        Return the text a MinimalSource points to (empty if unreadable).
+    """
+
     path = Path(source.file_path)
+
     if not path.is_file():
         return ""
+
     text = read_text(path)
-    return text[source.first_character_index:source.last_character_index]
+
+    start = source.first_character_index
+    end = source.last_character_index
+
+    return text[start:end]

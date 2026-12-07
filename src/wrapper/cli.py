@@ -36,6 +36,7 @@ def _safe(func: Callable[..., None]) -> Callable[..., None]:
             func(*args, **kwargs)
         except RagError as error:
             print(f"Error: {error}", file=sys.stderr)
+
             sys.exit(1)
         except KeyboardInterrupt:
             print("Interrupted.", file=sys.stderr)
@@ -139,16 +140,13 @@ class RagCLI:
 
         print(f"Saved student_search_results to {output}")
 
-
-
-
-
     @_safe
     def answer(self, query: Any, k: int = 5, processed_dir: str = PROCESSED_DIR) -> None:
         """
             Retrieve k chunks for a query and answer it with Qwen3-0.6B.
         """
 
+        # k - релевантность не популярность
         k = _check_k(k)
         text = str(query)
 
@@ -158,6 +156,7 @@ class RagCLI:
             return
 
         hits = Retriever(processed_dir).search_chunks(text, k)
+
         contexts = [
             _context(f"{c.file_path} [{c.first_character_index}:{c.last_character_index}]", c.text)
             for c, _ in hits
@@ -169,33 +168,57 @@ class RagCLI:
         for label, _ in contexts:
             print(f"  {label}")
 
+
+
+
+
     @_safe
-    def answer_dataset(self, student_search_results_path: str,
-                       save_directory: str =
-                       "data/output/search_results_and_answer"
-                       ) -> None:
-        """Generate answers for saved search results (one JSON file)."""
+    def answer_dataset(self, student_search_results_path: str, save_directory: str="data/output/search_results_and_answer") -> None:
+        """
+            Generate answers for saved search results (one JSON file).
+        """
+
         data = load_model(student_search_results_path, StudentSearchResults)
         generator = Generator()
         answers: List[MinimalAnswer] = []
         total = len(data.search_results)
+
         print(f"Loaded {total} questions")
-        for res in tqdm(data.search_results, desc="Answering",
-                        unit="question"):
+
+        for res in tqdm(data.search_results, desc="Answering", unit="question"):
             contexts = [
-                _context(f"{s.file_path} [{s.first_character_index}:"
-                         f"{s.last_character_index}]",
-                         read_source_text(s))
-                for s in res.retrieved_sources]
-            contexts = [c for c in contexts if c[1].strip()]
+                _context(
+                    f"{s.file_path} [{s.first_character_index}: {s.last_character_index}]",
+                    read_source_text(s)
+                )
+                for s in res.retrieved_sources
+            ]
+
+            contexts = [
+                c
+                for c in contexts
+                if c[1].strip()
+            ]
+
             answers.append(MinimalAnswer(
                 question_id=res.question_id, question=res.question,
                 retrieved_sources=res.retrieved_sources,
-                answer=generator.answer(res.question, contexts)))
+                answer=generator.answer(res.question, contexts))
+            )
+
         out = Path(save_directory) / Path(student_search_results_path).name
-        save_model(out, StudentSearchResultsAndAnswer(
-            search_results=answers, k=data.k))
+
+        save_model(out, StudentSearchResultsAndAnswer(search_results=answers, k=data.k))
+
         print(f"Saved student_search_results_and_answer to {out}")
+
+
+
+
+
+
+
+
 
     @_safe
     def evaluate(self, student_search_results_path: str, dataset_path: str,
