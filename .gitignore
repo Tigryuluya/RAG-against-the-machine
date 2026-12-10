@@ -1,3 +1,5 @@
 .idea
 .venv
 data/
+src/__pycache__
+uv.lock
