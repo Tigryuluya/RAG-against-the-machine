@@ -20,7 +20,7 @@ RAW_DIR = "data/raw"
 PROCESSED_DIR = "data/processed"
 
 
-def _safe(func: Callable[..., None]) -> Callable[..., None]:
+def _safe(func: Callable[..., Any]) -> Callable[..., Any]:
     """
         This is a decorator, a wrapper for catching errors
         if they occur in the code.
@@ -34,9 +34,9 @@ def _safe(func: Callable[..., None]) -> Callable[..., None]:
     """
 
     @functools.wraps(func)
-    def wrapper(*args: Any, **kwargs: Any) -> None:
+    def wrapper(*args: Any, **kwargs: Any) -> Any:
         try:
-            func(*args, **kwargs)
+            return func(*args, **kwargs)
         except RagError as error:
             print(f"Error: {error}", file=sys.stderr)
 
@@ -135,23 +135,32 @@ class RagCLI:
 
     @_safe
     def search(self, query: Any, k: int = 10,
-               processed_dir: str = PROCESSED_DIR) -> None:
+               processed_dir: str = PROCESSED_DIR) -> dict[str, Any]:
         """
             Print the top-k sources for one query.
         """
 
         k = _check_k(k)
         text = str(query)
+        sources = []
 
         if not text.strip():
             print("Empty query: nothing to search.", file=sys.stderr)
 
-            return
+            return {
+                "sources": []
+            }
 
         for src in Retriever(processed_dir).search(text, k):
-            print(
-                f"{src.file_path} "
-                f"[{src.first_character_index}: {src.last_character_index}]")
+            data = (f"{src.file_path} [{src.first_character_index}: "
+                    f"{src.last_character_index}]")
+
+            sources.append(data)
+            print(data)
+
+        return {
+            "sources": sources,
+        }
 
     @_safe
     def search_dataset(self, dataset_path: str, k: int = 10,
@@ -182,7 +191,7 @@ class RagCLI:
 
     @_safe
     def answer(self, query: Any, k: int = 5,
-               processed_dir: str = PROCESSED_DIR) -> None:
+               processed_dir: str = PROCESSED_DIR) -> dict[str, Any]:
         """
             Retrieve k chunks for a query and answer it with Qwen3-0.6B.
         """
@@ -194,7 +203,10 @@ class RagCLI:
         if not text.strip():
             print("Empty query: nothing to answer.", file=sys.stderr)
 
-            return
+            return {
+                "answer": "",
+                "sources": []
+            }
 
         hits = Retriever(processed_dir).search_chunks(text, k)
 
@@ -206,11 +218,21 @@ class RagCLI:
             for c, _ in hits
         ]
 
-        print(Generator().answer(text, contexts))
+        answer = Generator().answer(text, contexts)
+
+        print(answer)
         print("\nSources:")
 
+        sources = []
         for label, _ in contexts:
+            sources.append(label)
+
             print(f"  {label}")
+
+        return {
+            "answer": answer,
+            "sources": sources,
+        }
 
     @_safe
     def answer_dataset(
