@@ -30,11 +30,13 @@ SKIP_DIRS = {
     ".venv",
 }
 
+
 def list_corpus_files(raw_dir: Path) -> List[Path]:
     """
         It iterates through all the files in the directory,
         saves all the files we want (the ones stored in the variable),
-        and also converts the file extensions so that they all match a single format.
+        and also converts the file extensions
+        so that they all match a single format.
         Then it stores this in a variable, which we simply return later.
     """
 
@@ -48,6 +50,7 @@ def list_corpus_files(raw_dir: Path) -> List[Path]:
                 files.append(Path(root) / name)
 
     return files
+
 
 def chunk_file(path: Path, max_size: int) -> List[Chunk]:
     """
@@ -64,7 +67,9 @@ def chunk_file(path: Path, max_size: int) -> List[Chunk]:
 
     return chunker(text, corpus_path, max_size, min_size)
 
-def build_index(raw_dir: str | Path, processed_dir: str | Path, max_chunk_size: int = MAX_ALLOWED_CHUNK) -> int:
+
+def build_index(raw_dir: str | Path, processed_dir: str | Path,
+                max_chunk_size: int = MAX_ALLOWED_CHUNK) -> int:
     """
         We retrieve all the files found,
         chunk the files and then tokenize them,
@@ -74,7 +79,9 @@ def build_index(raw_dir: str | Path, processed_dir: str | Path, max_chunk_size: 
     """
 
     if not MIN_ALLOWED_CHUNK <= max_chunk_size <= MAX_ALLOWED_CHUNK:
-        raise RagError(f"max_chunk_size must be between {MIN_ALLOWED_CHUNK} and {MAX_ALLOWED_CHUNK}, got {max_chunk_size}")
+        raise RagError(
+            f"max_chunk_size must be between {MIN_ALLOWED_CHUNK} "
+            f"and {MAX_ALLOWED_CHUNK}, got {max_chunk_size}")
 
     raw = Path(raw_dir)
 

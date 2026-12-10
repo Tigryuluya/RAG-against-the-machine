@@ -3,7 +3,7 @@ import pickle
 import re
 from pathlib import Path
 from typing import Dict, List, Tuple
-
+import numpy.typing as npt
 import numpy
 
 WORD_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*|\d+")
@@ -37,7 +37,8 @@ def tokenize(text: str) -> List[str]:
 
 class BM25:
     """
-        This algorithm works on the principle that if a word occurs frequently, it should be averaged out.
+        This algorithm works on the principle that if a word occurs frequently,
+        it should be averaged out.
         For example:
             We have a document in which the word `Python` appears 100 times
             and the word `exit` appears twice; we also have a second document,
@@ -53,12 +54,20 @@ class BM25:
     """
 
     def __init__(self, k1: float = 1.5, b: float = 0.75) -> None:
-        self.k1 = k1  # saturation
-        self.b = b  # how much length matters
-        self.n_docs = 0  # num of documents
-        self.idf: Dict[str, float] = {}  # weight each word
-        self.postings: Dict[str, Tuple[numpy.ndarray, numpy.ndarray]] = {}
-        self.length_norm = numpy.zeros(0, dtype=numpy.float32)
+        self.k1 = k1  # насыщенность
+        self.b = b  # насколько важна длина
+        self.n_docs = 0  # количество документов
+        self.idf: Dict[str, float] = {}  # вес каждого слова
+        self.postings: Dict[
+            str,
+            Tuple[
+                npt.NDArray[numpy.int32],
+                npt.NDArray[numpy.float32]
+            ]
+        ] = {}
+        self.length_norm: npt.NDArray[numpy.float32] = numpy.zeros(
+            0, dtype=numpy.float32
+        )
 
     def fit(self, docs: List[List[str]]) -> None:
         """
@@ -71,7 +80,9 @@ class BM25:
         avgdl = float(doc_len.mean()) if self.n_docs else 1.0
         avgdl = avgdl or 1.0
 
-        self.length_norm = (self.k1 * (1 - self.b + self.b * doc_len / avgdl)).astype(numpy.float32)
+        self.length_norm = (
+                self.k1 * (1 - self.b + self.b * doc_len / avgdl)
+        ).astype(numpy.float32)
 
         tmp: Dict[str, Dict[int, int]] = {}
 
@@ -91,9 +102,14 @@ class BM25:
 
             df = len(counts)
 
-            self.idf[term] = math.log(1 + (self.n_docs - df + 0.5) / (df + 0.5))
+            self.idf[term] = math.log(
+                1 + (self.n_docs - df + 0.5) / (df + 0.5)
+            )
 
-    def search(self, query_tokens: List[str], k: int) -> List[Tuple[int, float]]:
+    def search(
+            self,
+            query_tokens: List[str], k: int
+    ) -> List[Tuple[int, float]]:
         if k <= 0 or self.n_docs == 0:
             return []
 
@@ -104,7 +120,8 @@ class BM25:
                 continue
 
             ids, tfs = self.postings[term]
-            scores[ids] += self.idf[term] * tfs * (self.k1 + 1) / (tfs + self.length_norm[ids])
+            scores[ids] += (self.idf[term] * tfs *
+                            (self.k1 + 1) / (tfs + self.length_norm[ids]))
 
         k = min(k, self.n_docs)
 

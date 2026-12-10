@@ -65,9 +65,15 @@ def _split_units(text: str) -> List[Unit]:
     return units
 
 
-def chunk_markdown(text: str, file_path: str, max_size: int = 2000, min_size: int = 300) -> List[Chunk]:
+def chunk_markdown(
+        text: str,
+        file_path: str,
+        max_size: int = 2000,
+        min_size: int = 300
+) -> List[Chunk]:
     """
-        Разделить текст на фрагменты длиной не более max_size и не мениее min_size.
+        Разделить текст на фрагменты длиной
+        не более max_size и не мениее min_size.
     """
 
     units = _split_units(text)

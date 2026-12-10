@@ -16,7 +16,9 @@ class Retriever:
         bm25_path = directory / BM25_FILE
 
         if not chunks_path.is_file() or not bm25_path.is_file():
-            raise RagError(f"no index found in {directory}: run the 'index' command first")
+            raise RagError(
+                f"no index found in {directory}: "
+                f"run the 'index' command first")
 
         try:
             with open(chunks_path, encoding="utf-8") as file:
@@ -31,7 +33,9 @@ class Retriever:
                 pickle.UnpicklingError,  # handler from load()
                 EOFError
         ) as exc:
-            raise RagError(f"index in {directory} is corrupted ({exc}): run the 'index' command again") from exc
+            raise RagError(
+                f"index in {directory} is corrupted "
+                f"({exc}): run the 'index' command again") from exc
 
     def search_chunks(self, query: str, k: int) -> List[Tuple[Chunk, float]]:
         """

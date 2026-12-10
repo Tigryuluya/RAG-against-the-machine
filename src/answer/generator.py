@@ -16,7 +16,9 @@ Context = Tuple[str, str]
 
 
 class Generator:
-    def __init__(self, model_name: str = MODEL_NAME, max_context_tokens: int = 3000, max_new_tokens: int = 300) -> None:
+    def __init__(self, model_name: str = MODEL_NAME,
+                 max_context_tokens: int = 3000,
+                 max_new_tokens: int = 300) -> None:
         self.model_name = model_name
         self.max_context_tokens = max_context_tokens
         self.max_new_tokens = max_new_tokens
@@ -38,10 +40,11 @@ class Generator:
             from transformers import AutoModelForCausalLM, AutoTokenizer
             from transformers.utils import logging as hf_logging
         except ImportError as exc:
-            raise RagError("transformers/torch are not installed: run 'uv sync'") from exc
+            raise RagError(
+                "transformers/torch are not installed: run 'uv sync'") from exc
 
-        hf_logging.disable_progress_bar()
-        hf_logging.set_verbosity_error()
+        hf_logging.disable_progress_bar()  # type: ignore[no-untyped-call]
+        hf_logging.set_verbosity_error()  # type: ignore[no-untyped-call]
 
         try:
             # При первой загрузки скачиваеться модель, после берётся из кеша.
@@ -88,7 +91,11 @@ class Generator:
 
         return "\n\n".join(blocks)
 
-    def build_messages(self, question: str, contexts: List[Context]) -> List[Dict[str, str]]:
+    def build_messages(
+            self,
+            question: str,
+            contexts: List[Context]
+    ) -> List[Dict[str, str]]:
         """
             Сборка промпта для LLM,
             и так же указать роли как системные
@@ -123,7 +130,8 @@ class Generator:
 
         messages = self.build_messages(question, contexts)
 
-        # создаём промпт для самой системы, преобразует наши данные в текст и добавляет свои метки.
+        # создаём промпт для самой системы, преобразует
+        # наши данные в текст и добавляет свои метки.
         prompt = self._tokenizer.apply_chat_template(
             messages,
             tokenize=False,
@@ -134,11 +142,13 @@ class Generator:
         inputs = self._tokenizer(prompt, return_tensors="pt")
 
         # не кешировать ответ, и не сохранять его,
-        # если это убрать то система начнёт сохранять ответы что бы сама себя поправлять,
+        # если это убрать то система начнёт
+        # сохранять ответы что бы сама себя поправлять,
         # это нужно в большей частности только в режиме обучения.
         with torch.no_grad():
             # flags:
-            #    - max_new_tokens - сколько максимально разрешить токенов на выходе
+            #    - max_new_tokens - сколько максимально
+            #    разрешить токенов на выходе
             #    - do_sample - брать всегда самый релевантный токен,
             #        зависет от temperature.
             output = self._model.generate(

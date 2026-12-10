@@ -52,8 +52,16 @@ def load_model(path: str | Path, model: Type[T]) -> T:
 
     try:
         return model.model_validate(data)
-    except ValidationError as exc:
-        raise RagError(f"{path} has an invalid format: {exc.error_count()} validation error(s)") from exc
+    except OSError as error:
+        raise RagError(
+            f"cannot load {path}: {error}\n Hint: the model needs about 1.5 GB"
+            f"of free disk space.\nIf your home directory is small, "
+            f"set HF_HOME to a bigger directory first, e.g. "
+            f"export HF_HOME=$HOME/goinfre/hf_cache") from error
+    except ValidationError as error:
+        raise RagError(
+            f"{path} has an invalid format: {error.error_count()} "
+            f"validation error(s)") from error
 
 
 def load_dataset(path: str | Path) -> RagDataset:
@@ -71,7 +79,9 @@ def load_dataset(path: str | Path) -> RagDataset:
     try:
         return RagDataset.model_validate(data)
     except ValidationError as error:
-        raise RagError(f"{path} is not a valid dataset: {error.error_count()} validation error(s)") from error
+        raise RagError(
+            f"{path} is not a valid dataset: {error.error_count()} "
+            f"validation error(s)") from error
 
 
 def save_model(path: Path, model: BaseModel) -> None:
@@ -83,7 +93,8 @@ def save_model(path: Path, model: BaseModel) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
 
         with open(path, "w", encoding="utf-8") as f:
-            f.write(model.model_dump_json(indent=2)) # indent - set space in file
+            f.write(
+                model.model_dump_json(indent=2))  # indent - set space in file
     except OSError as exc:
         raise RagError(f"cannot write {path}: {exc}") from exc
 

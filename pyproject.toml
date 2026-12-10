@@ -11,6 +11,8 @@ dependencies = [
     "torch",
     "tqdm>=4.66",
     "transformers>=4.51.0",
+    "fastapi",
+    "uvicorn",
 ]
 
 [dependency-groups]
