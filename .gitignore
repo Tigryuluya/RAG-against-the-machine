@@ -2,4 +2,7 @@
 .venv
 data/
 src/__pycache__
-uv.lock
+
+# added from AI
+uv.lock__pycache__/
+*.py[cod]
