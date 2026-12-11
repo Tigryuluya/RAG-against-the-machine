@@ -1,5 +1,6 @@
 import json
 import os
+import bm25s
 from pathlib import Path
 from typing import Callable, Dict, List
 
@@ -11,6 +12,7 @@ from ..cutting.md_chunker import chunk_markdown
 from ..wrapper.models import Chunk
 from ..cutting.py_chunker import chunk_python
 from ..helper.utils import read_text
+
 
 MAX_ALLOWED_CHUNK = 2000
 MIN_ALLOWED_CHUNK = 50
@@ -102,22 +104,24 @@ def build_index(raw_dir: str | Path, processed_dir: str | Path,
         except OSError as error:
             tqdm.write(f"skipped {path}: {error}")
 
-    docs = [
-        tokenize(c.text) for c in tqdm(chunks, desc="Tokenizing", unit="chunk")
+    corpus_tokens = [
+        tokenize(c.text)
+        for c in tqdm(chunks, desc="Tokenizing", unit="chunk")
     ]
 
-    bm25 = BM25()
-    bm25.fit(docs)
+    bm25 = bm25s.BM25()
+    bm25.index(corpus_tokens)
 
     output = Path(processed_dir)
+    index_dir = output / "bm25_index"
 
     try:
         output.mkdir(parents=True, exist_ok=True)
 
         with open(output / CHUNKS_FILE, "w", encoding="utf-8") as file:
-            json.dump([chunk.model_dump() for chunk in chunks], file)
+            json.dump([chunk.model_dump() for chunk in chunks], file, ensure_ascii=False)
 
-        bm25.save(output / BM25_FILE)
+        bm25.save(index_dir)
     except OSError as error:
         raise RagError(f"cannot write index to {output}: {error}") from error
 

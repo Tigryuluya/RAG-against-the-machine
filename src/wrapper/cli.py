@@ -22,17 +22,22 @@ PROCESSED_DIR = "data/processed"
 
 def _safe(func: Callable[..., Any]) -> Callable[..., Any]:
     """
-        This is a decorator, a wrapper for catching errors
-        if they occur in the code.
-        It’s logical to ask why we don’t just create one in the main function,
-        and the answer is quite simple: since we’re using Fire (the library),
-        it can intercept certain errors on its
-        own and handle them in its own way,
-        but we need our own logic for how we’ll handle them.
+    Wrap a function with centralized exception handling.
 
-        Decorators were introduced in Python module 10, if I’m not mistaken.
+    Catches RagError, KeyboardInterrupt and unexpected exceptions,
+    prints an appropriate error message to stderr and terminates
+    the application with the corresponding exit code.
+
+    Args:
+        func (Callable[..., Any]): Function to wrap.
+
+    Returns:
+        Callable[..., Any]: Wrapped function with exception handling.
     """
 
+    # decorator сохраняет метаданные оригинальной
+    # функции после её оборачивания.
+    # For example: .__name__, .__doc__
     @functools.wraps(func)
     def wrapper(*args: Any, **kwargs: Any) -> Any:
         try:
@@ -44,7 +49,7 @@ def _safe(func: Callable[..., Any]) -> Callable[..., Any]:
         except KeyboardInterrupt:
             print("Interrupted.", file=sys.stderr)
             sys.exit(130)
-        except Exception as error:  # last line of defence
+        except Exception as error:
             print(f"Unexpected error ({type(error).__name__}): {error}",
                   file=sys.stderr)
             sys.exit(1)
@@ -54,7 +59,16 @@ def _safe(func: Callable[..., Any]) -> Callable[..., Any]:
 
 def _check_k(k: Any) -> int:
     """
-        Validate the --k argument.
+    Validate the --k argument.
+
+    Args:
+        k (Any): Any value.
+
+    Return:
+        int: Validated integer.
+
+    Raise:
+        RagError: If bool,not int or not positive.
     """
 
     if isinstance(k, bool) or not isinstance(k, int):
@@ -67,6 +81,19 @@ def _check_k(k: Any) -> int:
 
 
 def _parse_ks(ks: Any) -> list[int] | None:
+    """
+    Parsing and convert ks, from list or string into list.
+
+    Args:
+        ks (Any): List or string of source with numbers inside.
+
+    Rreturn:
+        list[int] | None: A list of numbers.
+
+    Raises:
+        RagError: If value of ks is not a int or not positive.
+    """
+
     if isinstance(ks, (tuple, list)):
         items = list(ks)
     else:
@@ -90,37 +117,50 @@ def _parse_ks(ks: Any) -> list[int] | None:
     return k_list
 
 
-def _context(source_label: str, text: str) -> tuple[str, str]:
+def _pack_context(source_label: str, text: str) -> tuple[str, str]:
+    """
+        Pack input variables into a tuple.
+
+        Args:
+            source_label (str): Label identifying the source.
+            text (str): Input text.
+
+        Returns:
+            tuple[str, str]: A tuple containing source_label and text.
+    """
+
     return source_label, text
 
 
 class RagCLI:
     """
-        It's simply a container through which Fire (Library)
-        interacts in order to call a method.
-        You can read a little more about this
-        in the section where this class is called.
+    Command-line interface for the RAG application.
+
+    Provides commands for indexing documents, searching
+    through the knowledge base and querying the language model.
     """
 
     @_safe
-    def index(self, max_chunk_size: int = 2000, raw_dir: str = RAW_DIR,
-              processed_dir: str = PROCESSED_DIR) -> None:
+    def index(
+            self,
+            max_chunk_size: int = 2000,
+            raw_dir: str = RAW_DIR,
+            processed_dir: str = PROCESSED_DIR
+    ) -> None:
         """
-            This method indexes all files
-            it can find in the specified path,
-            splits all text into chunks,
-            then sends the chunks for tokenization,
-            and then, using the BM25 algorithm, searches for words that appear
-            as words and creates an index for each word,
-            saves all the data to a binary file,
-            so that in the future there will be no need
-            to recalculate everything for all the chunks;
-            for a couple hundred files, this won’t be noticeable,
-            but if you take a huge database of all files—
-            for example, if you take all the Windows documentation and code—
-             , I’d guess it would come to a couple of gigabytes,
-              and yes, we save it all quite simply.
-            .py and .md files
+        Build a document index from the specifed source directory.
+
+        Split documents into  chunks according to max_chunk_size
+        and store the processed data in the specified directory.
+
+        Args:
+            max_chunk_size (int): Maximum size of each document chunk.
+            raw_dir (str): Directory containing the source documents.
+            processed_dir (str): Directory where processed documents
+                and the index will be stored.
+
+        Raises:
+            RagError: If max_chunk_size is not an integer.
         """
 
         if isinstance(max_chunk_size, bool) or not isinstance(max_chunk_size,
@@ -129,15 +169,31 @@ class RagCLI:
 
         count = build_index(raw_dir, processed_dir, max_chunk_size)
 
-        print(
-            f"Ingestion complete! Indexed {count} "
-            f"chunks under {processed_dir}/")
+        print(f"Ingestion complete! Indexed {count} chunks "
+              f"under {processed_dir}/")
 
     @_safe
-    def search(self, query: Any, k: int = 10,
-               processed_dir: str = PROCESSED_DIR) -> dict[str, Any]:
+    def search(
+            self,
+            query: Any,
+            k: int = 10,
+            processed_dir: str = PROCESSED_DIR
+    ) -> dict[str, list[str]]:
         """
-            Print the top-k sources for one query.
+        Search for the most relevant document chinks.
+
+        Retrieves the top-k matching sources for the given query,
+        prints their file paths and character positions, and returns
+        them as a directionary.
+
+        Args:
+            query (Any): Search query. Converted to a string before seaching.
+            k (int): Maximum number of sources to retrieve.
+            processed_dir (str): Directory containing the processed documents.
+
+        Results:
+            dict[str, list[str]]: Dictoinary containing the retrived sources.
+                Returns an empty list if the query is empty.
         """
 
         k = _check_k(k)
@@ -163,11 +219,29 @@ class RagCLI:
         }
 
     @_safe
-    def search_dataset(self, dataset_path: str, k: int = 10,
-                       save_directory: str = "data/output/search_results",
-                       processed_dir: str = PROCESSED_DIR) -> None:
+    def search_dataset(
+            self,
+            dataset_path: str,
+            k: int = 10,
+            save_directory: str = "data/output/search_results",
+            processed_dir: str = PROCESSED_DIR
+    ) -> None:
         """
-            Run search over for all questions from file and then save in model.
+        Run search over for all questions from file and then save in model.
+
+        Loads a dataset, retrieves the top-k relevant sources for
+        each question and stores the search results in a serialized file.
+
+        Args:
+            dataset_path (str): Path to the dataset containing questions.
+            k (int): Maximum number of sources to retrieve per question.
+            save_directory (str): Directory where search results will be saved.
+            processed_dir (str):Directory containing the proxessed documents
+                used by the retriever.
+
+        Raises:
+            RagError: If k is invalid or the dataset connot be
+                loaded or cannot save result.
         """
 
         k = _check_k(k)
@@ -175,8 +249,11 @@ class RagCLI:
         retriever = Retriever(processed_dir)
         results: List[MinimalSearchResults] = []
 
-        for q in tqdm(dataset.rag_questions, desc="Searching",
-                      unit="question"):
+        for q in tqdm(
+                dataset.rag_questions,
+                desc="Searching",
+                unit="question"
+        ):
             results.append(MinimalSearchResults(
                 question_id=q.question_id,
                 question=q.question,
@@ -185,15 +262,37 @@ class RagCLI:
 
         output = Path(save_directory) / Path(dataset_path).name
 
-        save_model(output, StudentSearchResults(search_results=results, k=k))
+        save_model(
+            output,
+            StudentSearchResults(search_results=results, k=k)
+        )
 
         print(f"Saved student_search_results to {output}")
 
     @_safe
-    def answer(self, query: Any, k: int = 5,
-               processed_dir: str = PROCESSED_DIR) -> dict[str, Any]:
+    def answer(
+            self,
+            query: Any,
+            k: int = 5,
+            processed_dir: str = PROCESSED_DIR
+    ) -> dict[str, str | list[str]]:
         """
-            Retrieve k chunks for a query and answer it with Qwen3-0.6B.
+        Generate an answer using retrieved document context.
+
+        Retrieves the top-k relevant document chunks for the given query,
+            passed them as context to Qwen3-0.06B and generates an answer.
+        Prints the answer and it's source references.
+
+        Args:
+            query: (Any): Search query. Converted to a string before seaching.
+            k: (int): Maximum number of sources to retrieve.
+            processed_dir: (str): Directory where processed documents
+                and the index will be stored.
+
+        Returns:
+            dict[str, Any]: Dictionary containing the generated answer
+                and a list of source refences. Returns an empty answer
+                and an empty source list if the query is empty.
         """
 
         # k - релевантность не популярность
@@ -211,7 +310,7 @@ class RagCLI:
         hits = Retriever(processed_dir).search_chunks(text, k)
 
         contexts = [
-            _context(
+            _pack_context(
                 f"{c.file_path} "
                 f"[{c.first_character_index}:{c.last_character_index}]",
                 c.text)
@@ -255,7 +354,7 @@ class RagCLI:
         for res in tqdm(data.search_results, desc="Answering",
                         unit="question"):
             contexts = [
-                _context(
+                _pack_context(
                     f"{s.file_path} "
                     f"[{s.first_character_index}: {s.last_character_index}]",
                     read_source_text(s)
@@ -277,14 +376,20 @@ class RagCLI:
 
         out = Path(save_directory) / Path(student_search_results_path).name
 
-        save_model(out, StudentSearchResultsAndAnswer(search_results=answers,
-                                                      k=data.k))
+        save_model(
+            out,
+            StudentSearchResultsAndAnswer(search_results=answers, k=data.k)
+        )
 
         print(f"Saved student_search_results_and_answer to {out}")
 
     @_safe
-    def evaluate(self, student_search_results_path: str, dataset_path: str,
-                 ks: str = "1,3,5,10") -> None:
+    def evaluate(
+            self,
+            student_search_results_path: str,
+            dataset_path: str,
+            ks: str = "1,3,5,10"
+    ) -> None:
         """
             Print recall@k of saved results against a ground-truth dataset.
         """

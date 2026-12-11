@@ -1,4 +1,4 @@
-ARGS ?= --help # usage: make run ARGS="search \"How to configure the OpenAI server?\" --k 5"
+ARGS ?= --help
 
 unexport VIRTUAL_ENV
 

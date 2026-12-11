@@ -5,6 +5,7 @@ description = "Retrieval-Augmented Generation over the vLLM codebase"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
+    "bm25s",
     "fire>=0.7.0",
     "numpy>=1.26",
     "pydantic>=2.0",
