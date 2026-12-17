@@ -333,7 +333,7 @@ class RagCLI:
             "sources": sources,
         }
 
-    @_safe
+    # @_safe
     def answer_dataset(
             self,
             student_search_results_path: str,
@@ -351,8 +351,11 @@ class RagCLI:
 
         print(f"Loaded {total} questions")
 
-        for res in tqdm(data.search_results, desc="Answering",
-                        unit="question"):
+        for res in tqdm(
+                data.search_results,
+                desc="Answering",
+                unit="question"
+        ):
             contexts = [
                 _pack_context(
                     f"{s.file_path} "

@@ -6,7 +6,7 @@ from typing import Callable, Dict, List
 
 from tqdm import tqdm
 
-from .bm25 import BM25, tokenize
+from .bm25 import tokenize
 from ..helper.errors import RagError
 from ..cutting.md_chunker import chunk_markdown
 from ..wrapper.models import Chunk
