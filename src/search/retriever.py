@@ -6,7 +6,7 @@ from typing import List, Tuple
 
 from ..index.bm25 import tokenize
 from ..helper.errors import RagError
-from ..index.indexer import BM25_FILE, CHUNKS_FILE
+from ..index.indexer import CHUNKS_FILE
 from ..wrapper.models import Chunk, MinimalSource
 
 

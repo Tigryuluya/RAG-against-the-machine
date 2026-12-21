@@ -70,8 +70,11 @@ def chunk_file(path: Path, max_size: int) -> List[Chunk]:
     return chunker(text, corpus_path, max_size, min_size)
 
 
-def build_index(raw_dir: str | Path, processed_dir: str | Path,
-                max_chunk_size: int = MAX_ALLOWED_CHUNK) -> int:
+def build_index(
+        raw_dir: str | Path,
+        processed_dir: str | Path,
+        max_chunk_size: int = MAX_ALLOWED_CHUNK
+) -> int:
     """
         We retrieve all the files found,
         chunk the files and then tokenize them,
@@ -119,7 +122,14 @@ def build_index(raw_dir: str | Path, processed_dir: str | Path,
         output.mkdir(parents=True, exist_ok=True)
 
         with open(output / CHUNKS_FILE, "w", encoding="utf-8") as file:
-            json.dump([chunk.model_dump() for chunk in chunks], file, ensure_ascii=False)
+            json.dump(
+                [
+                    chunk.model_dump()
+                    for chunk in chunks
+                ],
+                file,
+                ensure_ascii=False
+            )
 
         bm25.save(index_dir)
     except OSError as error:
