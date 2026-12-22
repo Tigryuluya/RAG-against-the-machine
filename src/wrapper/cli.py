@@ -207,7 +207,9 @@ class RagCLI:
                 "sources": []
             }
 
-        for src in Retriever(processed_dir).search(text, k):
+        retriever = Retriever(processed_dir)
+
+        for src in retriever.search(text, k):
             data = (f"{src.file_path} [{src.first_character_index}: "
                     f"{src.last_character_index}]")
 
@@ -410,3 +412,16 @@ class RagCLI:
 
         for k_value, value in recalls.items():
             print(f"Recall@{k_value}: {value:.3f} ({value:.1%})")
+
+    def serve(
+            self,
+            host: str = "127.0.0.1",
+            port: int = 8000,
+            processed_dir: str = PROCESSED_DIR
+    ) -> None:
+        """Start the local HTTP API."""
+
+        import uvicorn
+        from src.api import create_app
+
+        uvicorn.run(create_app(processed_dir), host=host, port=port)

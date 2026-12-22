@@ -48,7 +48,7 @@ class StudentSearchResultsAndAnswer(BaseModel):
 
 class Chunk(BaseModel):
     """
-        Структура как должен выглядень чанк из текста.
+        The structure of what a text chunk should look like.
     """
 
     file_path: str
@@ -58,7 +58,7 @@ class Chunk(BaseModel):
 
     def to_source(self) -> MinimalSource:
         """
-            преобразование в другую структуру.
+            conversion to a different structure.
         """
         return MinimalSource(
             file_path=self.file_path,

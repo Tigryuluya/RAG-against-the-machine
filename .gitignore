@@ -1,5 +1,8 @@
 .idea
 .venv
+evaluations/
+exams/
+moulinette/
 data/
 src/__pycache__
 

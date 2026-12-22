@@ -20,7 +20,7 @@ clean:
 	rm -rf $(HF_HOME) $(UV_CACHE_DIR) $(UV_PROJECT_ENVIRONMENT)
 
 lint:
-	@uv run flake8 . --exclude=.venv,data
+	@uv run flake8 src --exclude=.venv,data
 	@uv run mypy src --warn-return-any --warn-unused-ignores --ignore-missing-imports --disallow-untyped-defs --check-untyped-defs
 
 lint-strict:

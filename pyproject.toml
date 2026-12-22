@@ -15,6 +15,7 @@ dependencies = [
     "fastapi",
     "uvicorn",
     "PyStemmer",
+    "sentence-transformers",
 ]
 
 [dependency-groups]

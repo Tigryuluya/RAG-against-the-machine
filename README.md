@@ -108,6 +108,33 @@ ARGS='<command> [options]'
 make run ARGS
 ```
 
+For start "server", you can use command (This is bonus part)
+``` bash
+make run serve
+```
+
+Or
+
+``` bash
+uv run python -m src serve
+```
+
+This is examples for can we run server and how test.
+and we can run from terminal with command `curl` or we can open url in brouser,
+In Brouser there is a web interface, where we can all check.
+
+``` bash
+uv run python -m src serve
+
+curl http://127.0.0.1:8000/status
+
+curl -X POST http://127.0.0.1:8000/search -H "Content-Type: application/json" \
+  -d '{"query": "How to configure OpenAI server?", "k": 5}'
+
+curl -X POST http://127.0.0.1:8000/ask -H "Content-Type: application/json" \
+  -d '{"question": "How to configure OpenAI server?", "k": 5}'
+```
+
 And basically, everything else should be ready for testing.
 
 ## Resources

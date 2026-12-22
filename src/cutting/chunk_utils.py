@@ -16,16 +16,16 @@ Unit = Tuple[int, int, bool]
 
 def hard_split(text: str, start: int, end: int, max_size: int) -> List[Span]:
     """
-        Получаем текст, так же работаем как в языке C,
-        когда указателями нужно было выбрать диапазон для работы с текстом,
-        здесь та же система, нам дают начало строки и конец строки,
-        и так же максимальное количество символов сколько должно моместиться.
+        We receive a text string and work with it in the same way as in C,
+        where we used pointers to select a range for working with the text;
+        here, the system is the same—we’re given the start and end of the string,
+        as well as the maximum number of characters that should fit.
 
-        Суть этой функции, разделить части которые были отмеченны по частям,
-        на более мелкие части что бы не превышать лимит на чанк.
+        The purpose of this function is to split the marked sections
+        into smaller parts so as not to exceed the chunk limit.
 
-        В результате возращаем список диапазонов (start, end),
-        указывающих на части исходного текста..
+        As a result, we return a list of ranges (start, end)
+        that point to parts of the original text.
     """
 
     spans: List[Span] = []
@@ -60,8 +60,8 @@ def pack_units(
         min_size: int
 ) -> List[Span]:
     """
-        Склеиваем части из `units` в чанки.
-        И отдаёт новый сгрупированный вид под чанк.
+        We group the parts from `units` into chunks.
+        And it returns a new, grouped view for each chunk.
     """
 
     # На вход мы получаем исходный текст,
@@ -133,15 +133,15 @@ def spans_to_chunks(
         file_path: str
 ) -> List[Chunk]:
     """
-        Получаем исходный текст,
-        и финальный список из `spans` и так же `path` -
-        до файла в котором находиться данный текст.
+        We receive the source text,
+        and a final list of `spans` as well as a `path`—
+        to the file containing this text.
 
-        Перебиваем все `spans` и по ним делим исходный
-        текст на чанки и сохраняем как структуру,
-        которая была представленная в subject в данном задании.
+        We split all the `spans` and use them to divide the source
+        text into chunks, which we save as the structure
+        described in the subject of this task.
 
-        и возращаем наши чанки.
+        Then we return our chunks.
     """
 
     chunks: List[Chunk] = []

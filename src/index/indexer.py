@@ -12,7 +12,7 @@ from ..cutting.md_chunker import chunk_markdown
 from ..wrapper.models import Chunk
 from ..cutting.py_chunker import chunk_python
 from ..helper.utils import read_text
-
+from ..hybrid import build_embeddings
 
 MAX_ALLOWED_CHUNK = 2000
 MIN_ALLOWED_CHUNK = 50
@@ -70,6 +70,10 @@ def chunk_file(path: Path, max_size: int) -> List[Chunk]:
     return chunker(text, corpus_path, max_size, min_size)
 
 
+def index_text(c: Chunk) -> str:
+    return f"{Path(c.file_path).with_suffix('').as_posix()} {c.text}"
+
+
 def build_index(
         raw_dir: str | Path,
         processed_dir: str | Path,
@@ -86,7 +90,8 @@ def build_index(
     if not MIN_ALLOWED_CHUNK <= max_chunk_size <= MAX_ALLOWED_CHUNK:
         raise RagError(
             f"max_chunk_size must be between {MIN_ALLOWED_CHUNK} "
-            f"and {MAX_ALLOWED_CHUNK}, got {max_chunk_size}")
+            f"and {MAX_ALLOWED_CHUNK}, got {max_chunk_size}"
+        )
 
     raw = Path(raw_dir)
 
@@ -108,14 +113,16 @@ def build_index(
             tqdm.write(f"skipped {path}: {error}")
 
     corpus_tokens = [
-        tokenize(c.text)
+        tokenize(index_text(c))
         for c in tqdm(chunks, desc="Tokenizing", unit="chunk")
     ]
 
-    bm25 = bm25s.BM25()
-    bm25.index(corpus_tokens)
-
     output = Path(processed_dir)
+    bm25 = bm25s.BM25()
+
+    bm25.index(corpus_tokens)
+    build_embeddings(chunks, [index_text(c) for c in chunks], output)
+
     index_dir = output / "bm25_index"
 
     try:

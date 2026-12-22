@@ -12,11 +12,11 @@ HEADING_RE = re.compile(r"^#{1,6}\s")
 
 def _split_units(text: str) -> List[Unit]:
     """
-        Получаем весь текст (из файла) и нарезаем его на части,
-        для того что бы определить где начало блока кода а где его конец,
-        так же разделяем по заголовкам,
-        и в конце возращаем список из всех разделений, таких как:
-        начало, конец, и являеться это заголовком
+        We retrieve the entire text (from the file) and split it into parts,
+        in order to determine where a code block begins and where it ends,
+        as well as splitting it by headings,
+        and finally return a list of all the splits, such as:
+        start, end, and whether it is a heading.
     """
 
     units: List[Unit] = []
@@ -72,8 +72,8 @@ def chunk_markdown(
         min_size: int = 300
 ) -> List[Chunk]:
     """
-        Разделить текст на фрагменты длиной
-        не более max_size и не мениее min_size.
+        Split the text into segments that are
+        no longer than max_size and no shorter than min_size.
     """
 
     units = _split_units(text)

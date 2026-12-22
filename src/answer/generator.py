@@ -16,9 +16,12 @@ Context = Tuple[str, str]
 
 
 class Generator:
-    def __init__(self, model_name: str = MODEL_NAME,
-                 max_context_tokens: int = 3000,
-                 max_new_tokens: int = 300) -> None:
+    def __init__(
+            self,
+            model_name: str = MODEL_NAME,
+            max_context_tokens: int = 3000,
+            max_new_tokens: int = 300
+    ) -> None:
         self.model_name = model_name
         self.max_context_tokens = max_context_tokens
         self.max_new_tokens = max_new_tokens
@@ -27,10 +30,10 @@ class Generator:
 
     def _load(self) -> None:
         """
-            Загрузка всей модели,
-            нужна как отдельная часть,
-            для того что если ранее произойдёт ошибка
-            модель не будет напрастно загружать себя в ресурсы.
+            Loading the entire model
+            is required as a separate step
+            so that if an error occurs earlier,
+            the model won't waste resources by loading itself.
         """
 
         if self._model is not None:
@@ -43,8 +46,8 @@ class Generator:
             raise RagError(
                 "transformers/torch are not installed: run 'uv sync'") from exc
 
-        hf_logging.disable_progress_bar()  # type: ignore[no-untyped-call]
-        hf_logging.set_verbosity_error()  # type: ignore[no-untyped-call]
+        hf_logging.disable_progress_bar()
+        hf_logging.set_verbosity_error()
 
         try:
             # При первой загрузки скачиваеться модель, после берётся из кеша.
@@ -97,9 +100,9 @@ class Generator:
             contexts: List[Context]
     ) -> List[Dict[str, str]]:
         """
-            Сборка промпта для LLM,
-            и так же указать роли как системные
-            и так же пользователя.
+            Building a prompt for an LLM,
+            and specifying roles as system roles
+            and user roles.
         """
 
         context = self._fit_context(contexts)

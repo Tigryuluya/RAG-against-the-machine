@@ -8,6 +8,7 @@ from ..index.bm25 import tokenize
 from ..helper.errors import RagError
 from ..index.indexer import CHUNKS_FILE
 from ..wrapper.models import Chunk, MinimalSource
+from ..hybrid import load_embeddings, semantic_top, rrf, EMB_FILE
 
 
 class Retriever:
@@ -16,10 +17,12 @@ class Retriever:
         chunks_path = directory / CHUNKS_FILE
         bm25_path = directory / "bm25_index"
 
-        if not chunks_path.is_file() or not bm25_path.is_dir():
+        if (not chunks_path.is_file() or not bm25_path.is_dir()
+                or not (directory / EMB_FILE).is_file()):
             raise RagError(
                 f"no index found in {directory}: "
-                f"run the 'index' command first")
+                f"run the 'index' command first"
+            )
 
         try:
             with open(chunks_path, encoding="utf-8") as file:
@@ -27,22 +30,15 @@ class Retriever:
 
             self.chunks = [Chunk.model_validate(item) for item in raw]
             self.bm25 = bm25s.BM25.load(str(bm25_path))
-        except (
-                #  ValidationError наследуеться от ValueError
-                OSError,
-                ValueError,
-                pickle.UnpicklingError,  # handler from load()
-                EOFError
-        ) as exc:
+            self.emb, self.ids = load_embeddings(directory)
+        except (OSError, ValueError, pickle.UnpicklingError, EOFError) as exc:
             raise RagError(
                 f"index in {directory} is corrupted "
                 f"({exc}): run the 'index' command again"
             ) from exc
 
     def search_chunks(self, query: str, k: int) -> List[Tuple[Chunk, float]]:
-        """
-            Top-k chunks with their BM25 score (empty for degenerate input).
-        """
+        """Top-k chunks (hybrid BM25 + embeddings) with their RRF score."""
 
         if k <= 0 or not query.strip():
             return []
@@ -52,19 +48,25 @@ class Retriever:
         if not tokens:
             return []
 
-        indices, scores = self.bm25.retrieve([tokens], k=k)
+        pool = min(max(20, k), len(self.chunks))
+        indices, _ = self.bm25.retrieve([tokens], k=pool)
+        bm25_top = [int(i) for i in indices[0]]
+        sem_top = semantic_top(query, self.emb, self.ids, pool)
 
-        return [
-            (self.chunks[int(i)], float(score))
-            for i, score in zip(indices[0], scores[0])
-        ]
+        ranked = rrf([bm25_top, sem_top])[:k]
+
+        return [(self.chunks[i], 0.0) for i in ranked]
 
     def search(self, query: str, k: int) -> List[MinimalSource]:
-        """
-            Top-k source locations for a query.
-        """
+        """Search for matches to the user's query and return
+        all relevant results based on the specified number"""
 
         return [
-            c.to_source()
-            for c, _ in self.search_chunks(query, k)
+            MinimalSource(
+                file_path=chunk.file_path,
+                first_character_index=chunk.first_character_index,
+                last_character_index=chunk.last_character_index,
+            )
+
+            for chunk, _ in self.search_chunks(query, k)
         ]
