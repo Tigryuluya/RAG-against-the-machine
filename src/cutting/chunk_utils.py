@@ -18,7 +18,8 @@ def hard_split(text: str, start: int, end: int, max_size: int) -> List[Span]:
     """
         We receive a text string and work with it in the same way as in C,
         where we used pointers to select a range for working with the text;
-        here, the system is the same—we’re given the start and end of the string,
+        here, the system is the same—we’re given
+        the start and end of the string,
         as well as the maximum number of characters that should fit.
 
         The purpose of this function is to split the marked sections
